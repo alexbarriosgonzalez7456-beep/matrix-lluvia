@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrix Chino</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    overflow:hidden;
+    background:#000;
+    touch-action:manipulation;
+    font-family:monospace;
+}
+
+/* Imagen de fondo */
+.fondo{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    opacity:0.12;
+    filter:
+    grayscale(100%)
+    brightness(0.5)
+    contrast(1.2);
+    z-index:-2;
+
+    animation:fondoAnimado 8s ease-in-out infinite alternate;
+}
+
+/* Movimiento suave del fondo */
+@keyframes fondoAnimado{
+
+    0%{
+        transform:scale(1);
+    }
+
+    100%{
+        transform:scale(1.08);
+    }
+}
+
+/* Oscurecer más el fondo */
+.oscuro{
+    position:fixed;
+    inset:0;
+    background:
+    radial-gradient(circle,
+    rgba(0,0,0,0.1) 0%,
+    rgba(0,0,0,0.9) 80%);
+    z-index:-1;
+}
+
+/* Canvas */
+canvas{
+    position:fixed;
+    inset:0;
+}
+
+/* Texto inferior */
+.info{
+    position:fixed;
+    bottom:15px;
+    width:100%;
+    text-align:center;
+    color:#ffffff;
+    font-size:14px;
+    letter-spacing:4px;
+    text-shadow:0 0 10px #ffffff;
+    animation:parpadeoTexto 2s infinite;
+}
+
+@keyframes parpadeoTexto{
+
+    0%,100%{
+        opacity:0.2;
+    }
+
+    50%{
+        opacity:1;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<!-- TU IMAGEN -->
+<img src="luakerr.png" class="fondo">
+
+<div class="oscuro"></div>
+
+<canvas id="matrix"></canvas>
+
+<div class="info">
+    TOCA LA PANTALLA
+</div>
+
+<script>
+
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+/* ===== Ajustar pantalla ===== */
+
+function resizeCanvas(){
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+resizeCanvas();
+
+window.addEventListener("resize", ()=>{
+
+    resizeCanvas();
+
+    columns = Math.floor(window.innerWidth / fontSize);
+
+    drops.length = 0;
+
+    for(let x = 0; x < columns; x++){
+
+        drops[x] = Math.random() * -100;
+    }
+});
+
+/* ===== Letras chinas ===== */
+
+const letras =
+"漢字龍虎天地神風火水金木山川日月星空陰陽愛夢心力魂武王皇";
+
+const fontSize =
+window.innerWidth < 600 ? 16 : 20;
+
+let columns =
+Math.floor(window.innerWidth / fontSize);
+
+const drops = [];
+
+for(let x = 0; x < columns; x++){
+
+    drops[x] = Math.random() * -100;
+}
+
+/* ===== Explosiones ===== */
+
+const particulas = [];
+
+class Particula{
+
+    constructor(x,y){
+
+        this.x = x;
+        this.y = y;
+
+        this.text =
+        letras.charAt(
+            Math.floor(Math.random() * letras.length)
+        );
+
+        this.size =
+        Math.random() * 35 + 18;
+
+        this.speedX =
+        (Math.random() - 0.5) * 14;
+
+        this.speedY =
+        (Math.random() - 0.5) * 14;
+
+        this.life = 120;
+
+        this.opacity = 1;
+    }
+
+    update(){
+
+        this.x += this.speedX;
+
+        this.y += this.speedY;
+
+        this.speedY += 0.03;
+
+        this.life--;
+
+        this.size *= 0.985;
+
+        this.opacity = Math.random();
+    }
+
+    draw(){
+
+        ctx.save();
+
+        ctx.shadowBlur = 25;
+
+        ctx.shadowColor = "#ffffff";
+
+        ctx.fillStyle =
+        `rgba(255,255,255,${this.opacity})`;
+
+        ctx.font =
+        this.size + "px monospace";
+
+        ctx.fillText(
+            this.text,
+            this.x,
+            this.y
+        );
+
+        ctx.restore();
+    }
+}
+
+function crearExplosion(x,y){
+
+    for(let i = 0; i < 80; i++){
+
+        particulas.push(
+            new Particula(x,y)
+        );
+    }
+
+    crearOnda(x,y);
+}
+
+/* ===== Ondas ===== */
+
+const ondas = [];
+
+class Onda{
+
+    constructor(x,y){
+
+        this.x = x;
+        this.y = y;
+
+        this.radius = 0;
+
+        this.alpha = 1;
+    }
+
+    update(){
+
+        this.radius += 7;
+
+        this.alpha -= 0.02;
+    }
+
+    draw(){
+
+        ctx.beginPath();
+
+        ctx.strokeStyle =
+        `rgba(255,255,255,${this.alpha})`;
+
+        ctx.lineWidth = 2;
+
+        ctx.shadowBlur = 20;
+
+        ctx.shadowColor = "#ffffff";
+
+        ctx.arc(
+            this.x,
+            this.y,
+            this.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+    }
+}
+
+function crearOnda(x,y){
+
+    ondas.push(new Onda(x,y));
+}
+
+/* ===== Eventos ===== */
+
+window.addEventListener("click",(e)=>{
+
+    crearExplosion(
+        e.clientX,
+        e.clientY
+    );
+});
+
+window.addEventListener("touchstart",(e)=>{
+
+    const touch = e.touches[0];
+
+    crearExplosion(
+        touch.clientX,
+        touch.clientY
+    );
+});
+
+/* ===== Animación ===== */
+
+function draw(){
+
+    ctx.fillStyle =
+    "rgba(0,0,0,0.08)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    /* Lluvia */
+
+    ctx.font =
+    fontSize + "px monospace";
+
+    for(let i = 0; i < drops.length; i++){
+
+        const text =
+        letras.charAt(
+            Math.floor(Math.random() * letras.length)
+        );
+
+        const brillo =
+        Math.random();
+
+        ctx.fillStyle =
+        `rgba(255,255,255,${brillo})`;
+
+        ctx.shadowBlur =
+        Math.random() * 25;
+
+        ctx.shadowColor =
+        "#ffffff";
+
+        ctx.fillText(
+            text,
+            i * fontSize,
+            drops[i] * fontSize
+        );
+
+        if(
+            drops[i] * fontSize >
+            canvas.height &&
+            Math.random() > 0.975
+        ){
+            drops[i] = 0;
+        }
+
+        drops[i]++;
+    }
+
+    /* Explosiones */
+
+    for(let i = particulas.length - 1; i >= 0; i--){
+
+        particulas[i].update();
+
+        particulas[i].draw();
+
+        if(particulas[i].life <= 0){
+
+            particulas.splice(i,1);
+        }
+    }
+
+    /* Ondas */
+
+    for(let i = ondas.length - 1; i >= 0; i--){
+
+        ondas[i].update();
+
+        ondas[i].draw();
+
+        if(ondas[i].alpha <= 0){
+
+            ondas.splice(i,1);
+        }
+    }
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+
+</script>
+
+</body>
+</html>
